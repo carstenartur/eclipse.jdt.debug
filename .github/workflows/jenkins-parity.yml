@@ -37,7 +37,7 @@ jobs:
       matrix: ${{ steps.matrix.outputs.value }}
       project: ${{ steps.matrix.outputs.project }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: carstenartur/eclipse.jdt.debug
           ref: ${{ inputs.harness_ref || github.sha }}
@@ -58,16 +58,19 @@ jobs:
           if [[ "$DIAGNOSTICS" == true ]]; then args+=(--diagnostics); fi
           value=$(python3 .github/ci/parity.py matrix --project "$project" --ref "$SOURCE_REF" "${args[@]}")
           echo "project=$project" >> "$GITHUB_OUTPUT"
+          parent=snapshot
+          if [[ "$project" == debug && "$DIAGNOSTICS" != true && "$SOURCE_REF" == "$GITHUB_SHA" ]]; then parent=fork; fi
+          echo "parent=$parent" >> "$GITHUB_OUTPUT"
           echo "value=$value" >> "$GITHUB_OUTPUT"
           mkdir -p tool-evidence
           printf '%s\n' "$value" > tool-evidence/matrix.json
       - name: Install pinned legacy JDK
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '8.0.482+8'
       - name: Prepare one verified toolchain and parent POM
-        run: bash .github/ci/prepare-tools.sh "$RUNNER_TEMP/tools" "$GITHUB_WORKSPACE/tool-evidence"
+        run: bash .github/ci/prepare-tools.sh "$RUNNER_TEMP/tools" "$GITHUB_WORKSPACE/tool-evidence" "${{ steps.matrix.outputs.parent }}"
       - name: Pack tools preserving permissions and symlinks
         run: tar -czf "$RUNNER_TEMP/toolchain.tar.gz" -C "$RUNNER_TEMP/tools" .
       - uses: actions/upload-artifact@v4
@@ -97,14 +100,14 @@ jobs:
     name: ${{ needs.prepare.outputs.project }} / ${{ matrix.variant }}
     steps:
       - name: Checkout harness
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: carstenartur/eclipse.jdt.debug
           ref: ${{ inputs.harness_ref || github.sha }}
           path: harness
           persist-credentials: false
       - name: Checkout source under test
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ matrix.ref }}
           path: source
@@ -118,7 +121,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/tools" evidence
           tar -xzf tool-archive/toolchain.tar.gz -C "$RUNNER_TEMP/tools"
-          bash harness/.github/ci/activate-tools.sh "$RUNNER_TEMP/tools" "$GITHUB_WORKSPACE"
+          bash harness/.github/ci/activate-tools.sh "$RUNNER_TEMP/tools" "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/.m2/repository"
           cp "$RUNNER_TEMP/tools/toolchain.sha256" "$RUNNER_TEMP/tools/remaining-differences.txt" evidence/
       - name: Install virtual display dependencies
         run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends xvfb xauth libgtk-3-0t64 libasound2t64
@@ -143,7 +146,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           repository: carstenartur/eclipse.jdt.debug
           ref: ${{ inputs.harness_ref || github.sha }}

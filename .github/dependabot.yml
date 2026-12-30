@@ -1,11 +1,26 @@
 version: 2
 updates:
-- package-ecosystem: maven
-  directory: "/"
-  schedule:
-    interval: daily
-  open-pull-requests-limit: 10
-- package-ecosystem: github-actions
-  directory: "/"
-  schedule:
-    interval: daily
+  - package-ecosystem: maven
+    directory: "/"
+    cooldown:
+      default-days: 7
+    schedule:
+      interval: weekly
+    groups:
+      maven-build-tools:
+        patterns: ["org.apache.maven.plugins:*", "org.codehaus.mojo:*", "org.jacoco:*"]
+        update-types: [minor, patch]
+      junit-family:
+        patterns: ["org.junit.*:*", "org.mockito:*", "org.assertj:*"]
+        update-types: [minor, patch]
+    open-pull-requests-limit: 10
+  - package-ecosystem: github-actions
+    directory: "/"
+    cooldown:
+      default-days: 7
+    schedule:
+      interval: weekly
+    groups:
+      actions-maintenance:
+        patterns: ["*"]
+        update-types: [minor, patch]

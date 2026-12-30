@@ -33,5 +33,8 @@ if [[ -n "${GITHUB_ENV:-}" ]]; then
   printf 'JAVA_HOME=%s\nNON_MODULAR_JAVA_HOME=%s\n' "$JAVA_HOME" "$NON_MODULAR_JAVA_HOME" >> "$GITHUB_ENV"
   printf '%s\n%s\n' "$tools/maven/bin" "$JAVA_HOME/bin" >> "$GITHUB_PATH"
 fi
+if [[ -f "$tools/eclipse-platform-parent/eclipse-sdk-prereqs.target" ]]; then
+  bash "$(dirname "$0")/fork-release.sh" "$tools/eclipse-platform-parent" install "${3:-}"
+fi
 java -version
 mvn -version
