@@ -40,6 +40,11 @@ hash=$(awk '{print $1}' "$evidence/maven.sha512")
 printf '%s  %s\n' "$hash" "$out/maven.tar.gz" | sha512sum --check
 tar -xzf "$out/maven.tar.gz" -C "$out/maven" --strip-components=1
 rm "$out/maven.tar.gz"
+# The current fork and the pinned diagnostic variants use different parents.
+if [[ ${3:-snapshot} == fork ]]; then
+  bash "$(dirname "$0")/fork-release.sh" "$out/eclipse-platform-parent" fetch
+  cp "$out/eclipse-platform-parent/parent-url.txt" "$evidence/parent-url.txt"
+else
 # Freeze the parent POM once, rather than resolving a moving SNAPSHOT per cell.
 base='https://repo.eclipse.org/content/repositories/eclipse/org/eclipse/eclipse-platform-parent/4.42.0-SNAPSHOT'
 curl --fail --location --retry 3 --max-time 90 "$base/maven-metadata.xml" -o "$evidence/parent-metadata.xml"
@@ -57,6 +62,7 @@ PY
 url="$base/eclipse-platform-parent-$version.pom"
 curl --fail --location --retry 3 --max-time 90 "$url" -o "$out/eclipse-platform-parent/pom.xml"
 printf '%s\n' "$url" > "$evidence/parent-url.txt"
+fi
 cp "$out/eclipse-platform-parent/pom.xml" "$evidence/parent.pom"
 cat > "$evidence/remaining-differences.txt" <<'EOF'
 JDK: same OpenJDK feature/build 26+34, but Temurin instead of the Jenkins OpenJDK distribution.

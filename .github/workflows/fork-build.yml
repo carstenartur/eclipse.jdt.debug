@@ -15,12 +15,12 @@ jobs:
       contents: read
       security-events: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
       - name: Install legacy JDK for the shared toolchain
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '8.0.482+8'
@@ -28,16 +28,16 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          bash .github/ci/prepare-tools.sh "$RUNNER_TEMP/tools" "$RUNNER_TEMP/tool-evidence"
+          bash .github/ci/prepare-tools.sh "$RUNNER_TEMP/tools" "$RUNNER_TEMP/tool-evidence" fork
           bash .github/ci/activate-tools.sh "$RUNNER_TEMP/tools" "$GITHUB_WORKSPACE/.."
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@v3
+        uses: github/codeql-action/init@v4.37.4
         with:
           languages: java
       - name: Build for CodeQL (the separate Maven CI performs full verification)
         run: mvn -B package -Pbuild-individual-bundles --file pom.xml
       - name: Perform CodeQL Analysis
-        uses: github/codeql-action/analyze@v3
+        uses: github/codeql-action/analyze@v4.37.4
         env:
           CODEQL_ACTION_EXTRA_OPTIONS: '{"database":{"interpret-results":["--max-paths", 1]}}'
       - name: Archive tool versions and checksums
