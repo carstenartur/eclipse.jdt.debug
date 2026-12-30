@@ -16,12 +16,25 @@ b88ebd2dc425e19d4edc3febf863695aed7ed6a4ba3868cf5b844adcfe9ed656  pom.xml
 64b39e3ab3fda90076cd7919b1c14be15543f90ee447f34fabc546d6fae00d4b  eclipse-sdk-prereqs.target
 DIGESTS
 if [[ ${2:-setup} == fetch ]]; then exit 0; fi
-# Run outside the source checkout, before Tycho resolves its target definition.
-repo=${3:-$HOME/.m2/repository}
-(
-  cd "${RUNNER_TEMP:?}"
-  mvn -B -ntp org.apache.maven.plugins:maven-install-plugin:3.1.4:install-file \
-    -Dmaven.repo.local="$repo" -DgroupId=org.eclipse -DartifactId=eclipse-sdk-prereqs \
-    -Dversion=4.40.0-SNAPSHOT -Dpackaging=target -Dfile="$dir/eclipse-sdk-prereqs.target"
-)
+# The upstream version check forces Maven snapshot updates. A locally
+# installed SNAPSHOT can still resolve to a removed timestamped artifact.
+# Point only the CI parent copy at the verified file through Tycho's file input.
+python3 - "${3:-$dir}" <<'PY'
+from pathlib import Path
+import sys
+from xml.sax.saxutils import escape
+
+directory = Path(sys.argv[1])
+target = Path("eclipse-sdk-prereqs.target").resolve(strict=True)
+source = Path("pom.xml").read_text(encoding="utf-8")
+coordinate = """<artifact>
+              <groupId>org.eclipse</groupId>
+              <artifactId>eclipse-sdk-prereqs</artifactId>
+              <version>4.40.0-SNAPSHOT</version>
+            </artifact>"""
+if source.count(coordinate) != 1:
+    raise SystemExit("Expected one matching Eclipse SDK target in the release parent")
+prepared = source.replace(coordinate, f"<file>{escape(str(target))}</file>")
+(directory / "pom.xml").write_text(prepared, encoding="utf-8")
+PY
 echo "MAVEN_ARGS=${MAVEN_ARGS:-} -Declipse-sdk-repo=https://download.eclipse.org/eclipse/updates/4.40/R-4.40-202606010713/" >> "${GITHUB_ENV:?}"

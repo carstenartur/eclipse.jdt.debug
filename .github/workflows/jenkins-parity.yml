@@ -121,7 +121,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/tools" evidence
           tar -xzf tool-archive/toolchain.tar.gz -C "$RUNNER_TEMP/tools"
-          bash harness/.github/ci/activate-tools.sh "$RUNNER_TEMP/tools" "$GITHUB_WORKSPACE" "$GITHUB_WORKSPACE/.m2/repository"
+          bash harness/.github/ci/activate-tools.sh "$RUNNER_TEMP/tools" "$GITHUB_WORKSPACE"
           cp "$RUNNER_TEMP/tools/toolchain.sha256" "$RUNNER_TEMP/tools/remaining-differences.txt" evidence/
       - name: Install virtual display dependencies
         run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends xvfb xauth libgtk-3-0t64 libasound2t64
